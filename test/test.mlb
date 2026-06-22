@@ -1,0 +1,9 @@
+(* Test executable basis: the PEM library (which pulls in the vendored
+ * sml-codec for Base64) plus the harness and runner. *)
+$(SML_LIB)/basis/basis.mlb
+../src/pem.mlb
+harness.sml
+support.sml
+test_pem.sml
+entry.sml
+main.sml

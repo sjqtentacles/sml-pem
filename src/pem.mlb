@@ -1,0 +1,10 @@
+(* MLB for the sml-pem library: the vendored sml-codec core (for Base64)
+ * plus the PEM sources. Consumers reference this file.
+ *
+ * The dependency .mlb is brought in WITHOUT a `local` wrapper so that
+ * consumers (the test suite, examples) can use the codec structures alongside
+ * Pem. *)
+$(SML_LIB)/basis/basis.mlb
+../lib/github.com/sjqtentacles/sml-codec/sml-codec.mlb
+pem.sig
+pem.sml
