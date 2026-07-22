@@ -1,5 +1,7 @@
 # sml-pem
 
+[![CI](https://github.com/sjqtentacles/sml-pem/actions/workflows/ci.yml/badge.svg)](https://github.com/sjqtentacles/sml-pem/actions/workflows/ci.yml)
+
 PEM ([RFC 7468](https://www.rfc-editor.org/rfc/rfc7468)) encode/decode in pure
 Standard ML — Base64-armored DER framed by `-----BEGIN X-----` /
 `-----END X-----`, with the Base64 codec supplied by the vendored
