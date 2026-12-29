@@ -68,7 +68,7 @@ val () = (ignore (Pem.decode "-----BEGIN CERTIFICATE-----\nAAAA\n"))
 - `encode` emits LF line endings and wraps the Base64 body at **64 columns**
   (the last line may be shorter); a trailing newline follows the END line.
 - The `label` is verbatim and may contain spaces (e.g. `RSA PRIVATE KEY`).
-- `decode` accepts CRLF, CR and LF line endings, skips whitespace after a
+- `decode` accepts CRLF, CR and LF line endings, skips spaces and tabs after a
   boundary and inside the Base64 body, ignores explanatory text outside the
   encapsulation boundaries (per RFC 7468), and returns blocks in order.
 - `decode` raises `Pem.Pem` on a malformed block: a `BEGIN` with no matching
