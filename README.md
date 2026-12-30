@@ -11,11 +11,11 @@ dependencies, and **deterministic**, byte-identically under both
 
 ## Status
 
-- 36 assertions, green on MLton and Poly/ML.
+- 65 assertions, green on MLton and Poly/ML.
 - Basis-library only; deterministic across compilers.
 - Vendors `sml-codec` (Layout B), so the repo builds standalone.
 - Validated against a real RSA certificate fixture, exact 64-column wrapping,
-  multi-block documents, CRLF/LF tolerance, and malformed-input rejection.
+  multi-block documents, CRLF/CR/LF and whitespace tolerance, and malformed-input rejection.
 - Wave-2 prerequisite: `sml-rsa` and `sml-x509` vendor this for key/cert
   import/export.
 
@@ -60,20 +60,22 @@ val () = (ignore (Pem.decode "-----BEGIN CERTIFICATE-----\nAAAA\n"))
 
 | Function | Behavior |
 | --- | --- |
-| `encode : {label:string, der:string} -> string` | DER bytes -> PEM: Base64 wrapped at exactly 64 columns, framed by `-----BEGIN label-----` / `-----END label-----`, LF line endings, trailing newline |
-| `decode : string -> {label:string, der:string} list` | PEM -> every block in document order; ignores text outside boundaries; accepts CRLF or LF; raises `Pem` on a malformed block |
+| `encode : {label:string, der:string} -> string` | DER bytes -> PEM: Base64 wrapped at exactly 64 columns, framed by `-----BEGIN label-----` / `-----END label-----`, LF line endings, trailing newline; raises `Pem` if the label is not printable ASCII |
+| `decode : string -> {label:string, der:string} list` | PEM -> every block in document order; ignores text outside boundaries; accepts CRLF, CR or LF; raises `Pem` on a malformed block |
 
 ### Conventions
 
 - `encode` emits LF line endings and wraps the Base64 body at **64 columns**
   (the last line may be shorter); a trailing newline follows the END line.
 - The `label` is verbatim and may contain spaces (e.g. `RSA PRIVATE KEY`).
-- `decode` accepts both CRLF and LF, ignores explanatory text outside the
+- `decode` accepts CRLF, CR and LF line endings, skips spaces and tabs after a
+  boundary and inside the Base64 body, ignores explanatory text outside the
   encapsulation boundaries (per RFC 7468), and returns blocks in order.
 - `decode` raises `Pem.Pem` on a malformed block: a `BEGIN` with no matching
-  `END`, a `BEGIN`/`END` label mismatch, a nested `BEGIN`, or a Base64 body
-  that fails to decode.
-- Round-trips hold: `decode (encode x) = [x]` for any `{label, der}`.
+  `END`, a `BEGIN`/`END` label mismatch, a nested `BEGIN`, or a body
+  that is not Base64 in the standard alphabet with at most two `=`, at the end.
+- Round-trips hold: `decode (encode x) = [x]` for any `der` and any
+  printable ASCII `label` (`encode` raises `Pem.Pem` for other labels).
 
 ## Example
 

@@ -158,6 +158,66 @@ struct
       val () = Harness.checkRaises "invalid base64 body raises"
                  (fn () => P.decode
                     "-----BEGIN CERTIFICATE-----\n!!!!\n-----END CERTIFICATE-----\n")
+
+      (* every block of `input` as "label=hex", or "Pem" if it is rejected *)
+      fun blocks input =
+        String.concatWith ";"
+          (List.map (fn {label, der} => label ^ "=" ^ toHex der) (P.decode input))
+        handle P.Pem _ => "Pem"
+      fun checkBlocks name (expected, input) =
+        Harness.checkString name (expected, blocks input)
+      fun block body = "-----BEGIN X-----\n" ^ body ^ "\n-----END X-----\n"
+
+      val _ = Harness.section "PEM whitespace tolerance (RFC 7468 section 2)"
+      val () = checkBlocks "space after BEGIN"
+                 ("X=000000", "-----BEGIN X----- \nAAAA\n-----END X-----\n")
+      val () = checkBlocks "space and tab after END"
+                 ("X=000000", "-----BEGIN X-----\nAAAA\n-----END X----- \t\n")
+      val () = checkBlocks "space before CRLF"
+                 ("X=000000", "-----BEGIN X----- \r\nAAAA \r\n-----END X----- \r\n")
+      val () = checkBlocks "space after body line" ("X=000000", block "AAAA ")
+      val () = checkBlocks "whitespace inside body"
+                 ("X=000000000000", block " AA AA\t\n\n\v\fAAAA")
+      val () = checkBlocks "space inside a boundary is still not a boundary"
+                 ("", "- ----BEGIN X-----\nAAAA\n")
+
+      val _ = Harness.section "PEM line endings"
+      val () = checkBlocks "lone CR" ("X=000000", "-----BEGIN X-----\rAAAA\r-----END X-----\r")
+      val () = checkBlocks "CR, LF and CRLF mixed"
+                 ("X=000000", "-----BEGIN X-----\rAAAA\n-----END X-----\r\n")
+      val () = checkBlocks "CR document with text and two blocks"
+                 ("A=aabb;B=ccdd",
+                  String.translate (fn #"\n" => "\r" | c => str c)
+                    ("text\n" ^ P.encode {label="A", der=hex "aabb"}
+                     ^ P.encode {label="B", der=hex "ccdd"}))
+
+      val _ = Harness.section "PEM body must be standard Base64"
+      val () = checkBlocks "one pad" ("X=0000", block "AAA=")
+      val () = checkBlocks "two pads" ("X=00", block "AA==")
+      val () = checkBlocks "pads split over lines" ("X=00", block "AA=\n=")
+      val () = checkBlocks "standard 62 and 63" ("X=fbffbf", block "+/+/")
+      val () = checkBlocks "URL alphabet rejected" ("Pem", block "-_-_")
+      val () = checkBlocks "three pads rejected" ("Pem", block "AA===")
+      val () = checkBlocks "only pads beyond two rejected" ("Pem", block "===")
+      val () = checkBlocks "pad in the middle rejected" ("Pem", block "AA==AAAA")
+      val () = checkBlocks "leading pad rejected" ("Pem", block "=AAAA")
+      val () = checkBlocks "OpenPGP checksum line rejected"
+                 ("Pem", "-----BEGIN PGP SIGNATURE-----\n\nAAAA\n=AAAA\n-----END PGP SIGNATURE-----\n")
+      val () = checkBlocks "non-ASCII letter rejected" ("Pem", block "AAA\233")
+
+      val _ = Harness.section "PEM labels"
+      fun encodes label =
+        (ignore (P.encode {label=label, der=""}); true) handle P.Pem _ => false
+      val () = Harness.check "line break in label rejected" (not (encodes "A\nB"))
+      val () = Harness.check "CR in label rejected" (not (encodes "A\rB"))
+      val () = Harness.check "tab in label rejected" (not (encodes "A\tB"))
+      val () = Harness.check "DEL in label rejected" (not (encodes "A\127"))
+      val () = Harness.check "non-ASCII label rejected" (not (encodes "\233"))
+      val () =
+        List.app
+          (fn l => checkBlocks ("label round-trips: \"" ^ l ^ "\"")
+                     (l ^ "=00", P.encode {label=l, der=hex "00"}))
+          ["", "~ !", "X509 CRL", "A-----"]
     in
       ()
     end
