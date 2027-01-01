@@ -3,3 +3,4 @@ $(SML_LIB)/basis/basis.mlb
 ../src/pem.mlb
 
 demo.sml
+bundle.sml

@@ -5,5 +5,8 @@ $(SML_LIB)/basis/basis.mlb
 harness.sml
 support.sml
 test_pem.sml
+reference.sml
+fixtures.sml
+test_pem_api.sml
 entry.sml
 main.sml
