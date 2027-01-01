@@ -3,6 +3,7 @@
 fun runAllSuites () =
   ( Harness.reset ()
   ; PemTests.run ()
+  ; PemApiTests.run ()
   ; Harness.run () )
 
 fun main () =
